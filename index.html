@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Samsun Anadolu İmam Hatip Lisesi - İnteraktif Proje</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #eab308; /* Altın sarısı */
+            --text: #f8fafc;
+            --danger: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 700px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border: 1px solid rgba(234, 179, 8, 0.2);
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Giriş Ekranı */
+        #start-screen {
+            text-align: center;
+        }
+
+        .school-name {
+            font-size: 0.9rem;
+            color: var(--accent);
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+
+        /* Oyun Alanı */
+        #story-text {
+            font-size: 1.15rem;
+            line-height: 1.8;
+            margin-bottom: 30px;
+            min-height: 150px;
+            animation: fadeIn 0.8s ease-in;
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 15px;
+        }
+
+        .btn {
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            padding: 15px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            text-align: left;
+        }
+
+        .btn:hover {
+            background: var(--accent);
+            color: black;
+            transform: translateX(5px);
+        }
+
+        .btn-start {
+            background: var(--accent);
+            color: black;
+            font-size: 1.2rem;
+            padding: 15px 40px;
+            margin-top: 20px;
+            border: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .game-over {
+            color: var(--danger);
+            font-weight: bold;
+            text-align: center;
+            font-size: 1.5rem;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Süslemeler */
+        .decoration {
+            position: fixed;
+            width: 300px;
+            height: 300px;
+            background: var(--accent);
+            filter: blur(150px);
+            opacity: 0.05;
+            border-radius: 50%;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="decoration" style="top: -100px; left: -100px;"></div>
+<div class="decoration" style="bottom: -100px; right: -100px;"></div>
+
+<div id="game-container">
+    <div id="start-screen">
+        <div class="school-name">Samsun Anadolu İmam Hatip Lisesi</div>
+        <h1>Neden Savaşmadılar?</h1>
+        <p style="margin-bottom: 30px; opacity: 0.7;">Bir mültecinin hayatını değiştiren kararları sen ver. Gerçek bir hayat hikayesinden esinlenilmiştir.</p>
+        <button class="btn btn-start" onclick="startGame()">OYUNU BAŞLAT</button>
+    </div>
+
+    <div id="game-screen" style="display: none;">
+        <div id="story-text"></div>
+        <div id="options" class="options-grid"></div>
+    </div>
+</div>
+
+<script>
+    const storyData = {
+        "start": {
+            text: "15 yaşında bir erkek çocuğusun. Üniversiteye hazırlanıyor, okul derslerini de ihmal etmiyorsun. Baban bir avukat ve sana iyi bir gelecek sunmak için para biriktiriyor. Annen şeker hastası olduğu için kendini genellikle yorgun hissediyor.<br><br>Ülkenin farklı şehirlerinde kitlesel eylemler düzenleniyor, kısa süre sonra şiddet olayları patlak veriyor. Üniversiteye hazırlandığın dershane, derslerini sürdüreceğini söylüyor.",
+            options: [
+                { label: "Derslere devam et", target: "ders_devam" },
+                { label: "Güvenliğin için evde kal", target: "ders_hayir" }
+            ]
+        },
+        "ders_devam": {
+            text: "Dershaneye gitmeye devam ediyorsun. Ülkede oluşan güvenlik zafiyeti nedeniyle şehrin polisleri diğer şehirlere naklediliyor. Eve dönüşte saldırıya uğruyorsun; telefonun ve cüzdanın çalınıyor. Kimliğini de bu sırada kaybediyorsun.",
+            options: [{ label: "Zor günlere hazır ol...", target: "baba_gozalti" }]
+        },
+        "ders_hayir": {
+            text: "Evde kalıyorsun çünkü sokaklar artık güvenli değil. Zaten dershane de bir süre sonra kapanıyor. Korku her geçen gün artıyor.",
+            options: [{ label: "Zor günlere hazır ol...", target: "baba_gozalti" }]
+        },
+        "baba_gozalti": {
+            text: "Baban gözaltına alınıyor. Annenin düzenli sağlık bakımına ihtiyacı var ama bir yandan çevrendekiler seni savaşa çekmeye çalışıyor.",
+            options: [
+                { label: "Anneni bırakıp savaşa katıl", target: "savas_evet" },
+                { label: "Annenin yanında kal", target: "savas_hayir" }
+            ]
+        },
+        "savas_evet": {
+            text: "<div class='game-over'>MAALESEF...</div><br>Savaşa katıldın. Maalesef eve geri dönemedin ve savaştan sağ çıkamadın.<br><br><b>OYUN BİTTİ.</b>",
+            options: [{ label: "Baştan Başla", target: "start" }]
+        },
+        "savas_hayir": {
+            text: "Savaşa katılman için zorlayıcı davetler almaya başladın. Hastaneler kapandı ve annenin insülin ilaçlarını bulamıyorsun. Yaşadığın şehir daha da güvensizleşti.",
+            options: [
+                { label: "Şehirde kalmaya diren", target: "sehir_kal" },
+                { label: "Evi terk edip git", target: "evi_terk" }
+            ]
+        },
+        "sehir_kal": {
+            text: "Hastaneler kapandı ve ilaç bulamıyorsun. Şehirdeki çatışmalar evinize kadar ulaştı. Kalmak artık bir seçenek değil.",
+            options: [{ label: "Kaçmak zorundasın...", target: "evi_terk" }]
+        },
+        "evi_terk": {
+            text: "Evinizi terk ettiniz. Çok sayıda kontrol noktasından geçtiğiniz 6 saatlik yoldan sonra yeni bir şehre geldiniz. Burası da güvenli değil, telefon hatları kesildi ve babandan hâlâ haber yok.<br><br>Yakınlarda bir patlama meydana geliyor. Binlerce insan sınıra yürüyor.",
+            options: [{ label: "Sınıra doğru yola çık", target: "sinir_yolculuk" }]
+        },
+        "sinir_yolculuk": {
+            text: "Sizi sınıra götürmesi için bir taksiye normal ücretin 20 katını ödüyorsunuz. Sınıra vardığınızda binlerce çaresiz insan görüyorsunuz. Son bir umutla sınırı geçmeye çalışıyorsunuz.",
+            options: [{ label: "Sınırı Geç", target: "son" }]
+        },
+        "son": {
+            text: "<h1>Hoş geldin!</h1><br>Uzun bir bekleyişten sonra sınırı geçebildiniz. Çok az paranız var ama annenle birliktesiniz ve en azından güvendesiniz.<br><br>Savaştan kaçtın fakat sırada kaçması zor önyargılar var:<br><i>'Neden ülkelerinde kalıp savaşmadılar?'</i> diyenlere artık bir cevabın var.",
+            options: [{ label: "Hikayeyi Yeniden Yaşa", target: "start" }]
+        }
+    };
+
+    function startGame() {
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('game-screen').style.display = 'block';
+        updatePage('start');
+    }
+
+    function updatePage(passageKey) {
+        const passage = storyData[passageKey];
+        const textElement = document.getElementById('story-text');
+        const optionsElement = document.getElementById('options');
+
+        textElement.innerHTML = passage.text;
+        optionsElement.innerHTML = '';
+
+        passage.options.forEach(opt => {
+            const button = document.createElement('button');
+            button.className = 'btn';
+            button.innerHTML = opt.label;
+            button.onclick = () => updatePage(opt.target);
+            optionsElement.appendChild(button);
+        });
+    }
+</script>
+
+</body>
+</html>
